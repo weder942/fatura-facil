@@ -32,6 +32,7 @@ class FaturaLida:
     emitida_em: date
     linhas: list[LinhaDaFatura] = field(default_factory=list)
     total: Decimal | None = None  # "Total da Fatura", quando o arquivo traz
+    vencimento: date | None = None  # só na fatura fechada: define a competência
 
 
 @dataclass(frozen=True)

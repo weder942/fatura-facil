@@ -132,7 +132,7 @@ Categorias e painel de gastos, rateio e reembolso de terceiros, regras de apelid
 
 ### 3.2 Parsers
 - Um parser por formato/banco, com interface comum (`parse(arquivo) -> list[LinhaFatura]`), onde `LinhaFatura` tem data, descrição original, valor, parcela atual e total (se houver).
-- MVP: PDF do app Bradesco Cartões (cartão Bradesco Visa e cartão Amazon Mastercard; o PDF pode trazer mais de um cartão, cada um em seu bloco) e um importador genérico de .xlsx/.csv com mapeamento de colunas.
+- MVP: PDF do app Bradesco Cartões, tanto o extrato da fatura em aberto quanto a fatura mensal já fechada (cartão Bradesco Visa e cartão Amazon Mastercard; o PDF pode trazer mais de um cartão, cada um em seu bloco) e um importador genérico de .xlsx/.csv com mapeamento de colunas.
 - Linhas ignoradas: pagamentos e saldos (`PAGTO`, `SALDO ANTERIOR`, `PAGAMENTO RECEBIDO`) e totais.
 - Guardar o texto bruto de cada linha e o hash do arquivo.
 
@@ -156,6 +156,14 @@ Categorias e painel de gastos, rateio e reembolso de terceiros, regras de apelid
 - Prévia e importação são sem estado: a importação reenvia o arquivo e refaz a classificação, aplicando só as decisões que o usuário mudou. O arquivo não fica no servidor; o lote guarda nome e SHA-256.
 - Parcela k/n casa também com a parcela k de competências seguintes (antecipada) e a traz para a competência da fatura. Várias parcelas de uma compra que ainda não existe (ex.: 2/5 a 5/5) viram uma compra só.
 - Suspeitas: casamento global, valor mais próximo primeiro e, no empate, descrição mais parecida. Padrão "é a mesma" (vincular).
+
+### Fatura fechada (2026-11-30)
+- Depois do fechamento, o app Bradesco Cartões deixa de gerar o extrato e passa a gerar a "Fatura mensal", com outro layout. São dois formatos, lidos por `services/fatura/fatura_fechada.py`:
+  - Bradesco Visa: colunas Data, Histórico, Cidade, US$, Cotação e R$, com um painel de limites e taxas nas mesmas alturas.
+  - Amazon (Bradescard): colunas Data, Descrição (com a cidade junto) e Valor R$.
+- Nos dois formatos, o crédito vem com o sinal no fim (`54,90-`) e a parcela vem colada à descrição (`GABRIEL09/10`, `SANTANA D(11/12)`). A descrição quebra só para baixo, e às vezes no meio da parcela (`04/0` e, na linha de baixo, `5`).
+- A fatura fechada traz o vencimento: a competência sugerida é o mês do vencimento, não a data da compra mais recente. Isso cobre o fechamento que o banco adia. O ano das datas vem do fechamento ("Disponível em"); se ele não for encontrado, vem do vencimento.
+- Importar a fechada depois da aberta não duplica nada: compras à vista casam por data e valor, e parcelas por k/n, mesmo com a descrição diferente (a fechada traz a cidade, e o extrato truncava). Exceção conhecida: o IOF de compra internacional muda de data (no extrato, a da compra; na fatura, a do fechamento) e aparece como suspeita, já vinculada.
 - Ao confirmar, o lançamento guarda o texto da fatura (`Lancamento.texto`) e a compra à vista passa a ter a data da fatura; assim reimportar a mesma fatura não cria nada e não traz suspeitas.
 - Conferência: a soma das linhas, sem pagamentos e saldo anterior, é comparada com o "Total da Fatura" impresso.
 - Crédito novo vira lançamento de estorno sem vínculo com a compra (o vínculo fica para a 2.4).

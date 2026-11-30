@@ -7,7 +7,13 @@
 
   @if (previa(); as previa) {
     <p class="importar__origem">
-      {{ previa.banco }} · emitida em {{ previa.emitida_em | date: 'dd/MM/yyyy' }} ·
+      {{ previa.banco }} ·
+      @if (previa.vencimento) {
+        fechada em {{ previa.emitida_em | date: 'dd/MM/yyyy' }} · vence em
+        {{ previa.vencimento | date: 'dd/MM/yyyy' }} ·
+      } @else {
+        emitida em {{ previa.emitida_em | date: 'dd/MM/yyyy' }} ·
+      }
       {{ nomeDaFonte() }}
     </p>
 
@@ -103,7 +109,8 @@
     }
   } @else {
     <p class="importar__explicacao">
-      Por enquanto, o PDF de extrato do app Bradesco Cartões. Nada é gravado antes de você revisar.
+      O extrato do app Bradesco Cartões (fatura em aberto) ou a fatura mensal do Bradesco e da
+      Amazon (fatura fechada). Nada é gravado antes de você revisar.
     </p>
 
     <mat-form-field>

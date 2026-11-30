@@ -6,12 +6,21 @@ import pdfplumber
 from pdfminer.pdfparser import PDFSyntaxError
 
 from fatura_facil.services.fatura.bradesco import e_fatura_bradesco, ler_fatura_bradesco
+from fatura_facil.services.fatura.fatura_fechada import (
+    e_fatura_fechada_amazon,
+    e_fatura_fechada_bradesco,
+    ler_fatura_fechada,
+)
 from fatura_facil.services.fatura.leitura import FaturaLida, FormatoDeFaturaDesconhecidoError, PaginaDoPdf
 
 __all__ = ["ler_fatura"]
 
 # (reconhece, lê) — um par por formato de fatura.
-_LEITORES = [(e_fatura_bradesco, ler_fatura_bradesco)]
+_LEITORES = [
+    (e_fatura_bradesco, ler_fatura_bradesco),  # extrato da fatura em aberto
+    (e_fatura_fechada_bradesco, ler_fatura_fechada),
+    (e_fatura_fechada_amazon, ler_fatura_fechada),
+]
 
 
 def ler_fatura(conteudo: bytes) -> FaturaLida:
@@ -20,7 +29,8 @@ def ler_fatura(conteudo: bytes) -> FaturaLida:
         if reconhece(paginas):
             return le(paginas)
     raise FormatoDeFaturaDesconhecidoError(
-        "Ainda não sei ler este PDF. Por enquanto, só o extrato do app Bradesco Cartões."
+        "Ainda não sei ler este PDF. Por enquanto, só o extrato do app Bradesco Cartões e a fatura mensal "
+        "do Bradesco e da Amazon."
     )
 
 

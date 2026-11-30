@@ -50,6 +50,7 @@ def test_previa(api_client_logado, cartao):
     assert {chave: valor for chave, valor in corpo.items() if chave not in ("linhas", "faltas")} == {
         "banco": "Bradesco Cartões",
         "emitida_em": "2026-11-24",
+        "vencimento": None,
         "competencia": "2026-12",
         "competencia_sugerida": "2026-12",
         "total_da_fatura": "72.35",
