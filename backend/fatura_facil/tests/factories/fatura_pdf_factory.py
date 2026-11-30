@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from pdfminer.fontmetrics import FONT_METRICS
 
-__all__ = ["Cabecalho", "Cartao", "Lancamento", "Texto", "criar_pdf", "criar_pdf_bradesco"]
+__all__ = ["Cabecalho", "Cartao", "Lancamento", "Texto", "criar_pdf", "criar_pdf_bradesco", "x_alinhado_a_direita"]
 
 ALTURA = 842
 _TAMANHO = 9
@@ -76,11 +76,11 @@ def _desenhar(item, topo: float) -> list[tuple[float, float, str]]:
             (_X_MOEDA, topo - 13, "Moeda"),
             (60.8, topo, "Data"),
             (111, topo, "Histórico"),
-            (_direita(566.3, "R$"), topo, "R$"),
+            (x_alinhado_a_direita(566.3, "R$"), topo, "R$"),
         ]
     if isinstance(item, Texto):
         return [(item.x, topo, item.texto)]
-    textos = [(_X_DATA, topo, item.data), (_direita(_X1_VALOR, item.valor), topo, item.valor)]
+    textos = [(_X_DATA, topo, item.data), (x_alinhado_a_direita(_X1_VALOR, item.valor), topo, item.valor)]
     if item.historico:
         textos.append((_X_HISTORICO, topo, item.historico))
     if item.acima:
@@ -92,18 +92,18 @@ def _desenhar(item, topo: float) -> list[tuple[float, float, str]]:
     return textos
 
 
-def _direita(x1: float, texto: str) -> float:
-    return x1 - sum(_LARGURAS.get(caractere, 500) for caractere in texto) * _TAMANHO / 1000
+def x_alinhado_a_direita(x1: float, texto: str, tamanho: int = _TAMANHO) -> float:
+    return x1 - sum(_LARGURAS.get(caractere, 500) for caractere in texto) * tamanho / 1000
 
 
-def criar_pdf(paginas: list[list[tuple[float, float, str]]]) -> bytes:
-    """PDF mínimo: cada página é uma lista de (x, topo, texto) em Helvetica 9."""
+def criar_pdf(paginas: list[list[tuple[float, float, str]]], tamanho: int = _TAMANHO) -> bytes:
+    """PDF mínimo: cada página é uma lista de (x, topo, texto) em Helvetica (9, por padrão)."""
     fonte = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     objetos = [b"<< /Type /Catalog /Pages 2 0 R >>", b"", fonte]  # o 2 (Pages) é preenchido no fim
     filhos = []
     for textos in paginas:
         conteudo = b"".join(
-            b"BT /F1 %d Tf 1 0 0 1 %.2f %.2f Tm (%s) Tj ET\n" % (_TAMANHO, x, ALTURA - topo - _TAMANHO, _escapar(texto))
+            b"BT /F1 %d Tf 1 0 0 1 %.2f %.2f Tm (%s) Tj ET\n" % (tamanho, x, ALTURA - topo - tamanho, _escapar(texto))
             for x, topo, texto in textos
         )
         objetos.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(conteudo), conteudo))

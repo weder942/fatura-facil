@@ -72,6 +72,7 @@ class _LinhaDaPreviaSerializer(serializers.Serializer):
 class PreviaDaImportacaoSerializer(serializers.Serializer):
     banco = serializers.CharField(source="fatura.banco")
     emitida_em = serializers.DateField(source="fatura.emitida_em")
+    vencimento = serializers.DateField(source="fatura.vencimento", allow_null=True)
     competencia = CompetenciaField()
     competencia_sugerida = CompetenciaField()
     total_da_fatura = serializers.DecimalField(source="fatura.total", allow_null=True, **_DINHEIRO)

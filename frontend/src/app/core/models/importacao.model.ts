@@ -28,6 +28,8 @@ export interface LinhaDaPrevia {
 export interface PreviaDaImportacao {
   banco: string;
   emitida_em: string;
+  /** Só na fatura fechada; na aberta (extrato), null. */
+  vencimento: string | null;
   competencia: string;
   competencia_sugerida: string;
   total_da_fatura: string | null;

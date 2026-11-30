@@ -15,6 +15,7 @@ from fatura_facil.exceptions import RegraDeNegocioError
 from fatura_facil.models import Compra, Fonte, Lancamento, LoteImportacao, Origem
 from fatura_facil.services.competencia_service import (
     competencia_da_compra_no_cartao,
+    competencia_da_data,
     competencia_em_aberto,
     somar_meses,
 )
@@ -94,7 +95,10 @@ class ImportacaoService:
 
     @staticmethod
     def competencia_sugerida(fonte: Fonte, fatura: FaturaLida) -> date:
-        """A da compra mais recente da fatura (pagamentos e saldo não contam)."""
+        """O mês do vencimento, na fatura fechada; senão, a da compra mais recente
+        (pagamentos e saldo não contam)."""
+        if fatura.vencimento is not None:
+            return competencia_da_data(fatura.vencimento)
         datas = [linha.data for linha in fatura.linhas if not e_ignorada(linha)]
         ultima = max(datas, default=fatura.emitida_em)
         if fonte.e_cartao:

@@ -45,6 +45,7 @@ function linha(indice: number, extra: Partial<LinhaDaPrevia>): LinhaDaPrevia {
 const PREVIA: PreviaDaImportacao = {
   banco: 'Bradesco Cartões',
   emitida_em: '2026-11-24',
+  vencimento: null,
   competencia: '2026-12',
   competencia_sugerida: '2026-12',
   total_da_fatura: '172.35',
@@ -156,6 +157,22 @@ describe('ImportarFaturaComponent', () => {
     expect(texto()).toContain('Nenhum arquivo escolhido');
     escolher();
     expect(texto()).toContain('fatura.pdf');
+  });
+
+  it('na fatura fechada mostra o fechamento e o vencimento', () => {
+    importacoes.previa.mockReturnValue(
+      of({
+        ...PREVIA,
+        banco: 'Amazon (Bradescard)',
+        emitida_em: '2026-11-25',
+        vencimento: '2026-12-10',
+      }),
+    );
+    lerPrevia();
+
+    expect(texto()).toContain(
+      'Amazon (Bradescard) · fechada em 25/11/2026 · vence em 10/12/2026 · Bradesco',
+    );
   });
 
   it('lê a fatura e mostra a prévia', () => {

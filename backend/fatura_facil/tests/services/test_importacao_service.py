@@ -10,9 +10,12 @@ from fatura_facil.services.fatura.classificacao import Classificacao
 from fatura_facil.services.importacao_service import ImportacaoService
 from fatura_facil.tests.factories import (
     Cabecalho,
+    CabecalhoFechada,
     Cartao,
     FonteFactory,
+    LinhaFechada,
     criar_compra,
+    criar_fatura_fechada,
     criar_pdf_bradesco,
 )
 from fatura_facil.tests.factories import (
@@ -76,6 +79,40 @@ class TestCompetenciaSugerida:
 
         assert previa.competencia_sugerida == DEZEMBRO
         assert previa.competencia == DEZEMBRO
+
+    def test_fatura_fechada_usa_o_mes_do_vencimento(self, cartao):
+        # Pela data da compra (fechamento no dia 25) seria dezembro; o banco adiou o fechamento.
+        pdf = criar_fatura_fechada(
+            [CabecalhoFechada(), LinhaFechada("26/12", "RESTAURANTE", "10,00")],
+            vencimento="10/01/2027",
+            fechamento="27/12/2026",
+        )
+
+        previa = ImportacaoService().previa(fonte=cartao, conteudo=pdf)
+
+        assert previa.competencia_sugerida == date(2027, 1, 1)
+        assert previa.fatura.vencimento == date(2027, 1, 10)
+
+    def test_fatura_fechada_reconhece_o_que_veio_do_extrato_em_aberto(self, cartao):
+        _importar(
+            cartao, Linha("09/11", "SHOPEE *MIRACLESTORE Sa", "46,10"), Linha("14/10", "LITE *Vivo 2/12", "30,00")
+        )
+        pdf = criar_fatura_fechada(
+            [
+                CabecalhoFechada(),
+                LinhaFechada("14/10", "LITE *Vivo Anual Sao Paulo(02/12)", "30,00"),
+                LinhaFechada("09/11", "SHOPEE *MIRACLESTORE Sao Paulo BRA", "46,10"),
+            ],
+            amazon=True,
+        )
+
+        previa = ImportacaoService().previa(fonte=cartao, conteudo=pdf)
+
+        assert previa.competencia == DEZEMBRO
+        assert _classes(previa) == [
+            ("LITE *Vivo Anual Sao Paulo", Classificacao.EXISTENTE),
+            ("SHOPEE *MIRACLESTORE Sao Paulo BRA", Classificacao.EXISTENTE),
+        ]
 
     def test_fora_do_cartao_e_o_mes_seguinte_ao_da_compra(self):
         previa = ImportacaoService().previa(fonte=FonteFactory(), conteudo=_pdf(Linha("21/10", "PADARIA", "10,00")))
