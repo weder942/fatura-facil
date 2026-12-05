@@ -17,10 +17,14 @@
         <mat-label>A partir de</mat-label>
         <input
           matInput
-          type="month"
+          [matDatepicker]="inicioDaMudanca"
+          appMes
           formControlName="a_partir_de"
           [min]="atual.primeira_editavel"
+          placeholder="mm/aaaa"
         />
+        <mat-datepicker-toggle matIconSuffix [for]="inicioDaMudanca" />
+        <mat-datepicker #inicioDaMudanca appMes />
         @if (antesDoPermitido()) {
           <mat-hint class="form-familia__aviso"
             >Os meses antes de {{ atual.primeira_editavel | competencia }} já estão
@@ -29,7 +33,12 @@
         } @else {
           <mat-hint>Nele paga o 1º da lista.</mat-hint>
         }
-        @if (form.controls.a_partir_de.invalid) {
+        @if (form.controls.a_partir_de.hasError('matDatepickerMin')) {
+          <mat-error
+            >Os meses antes de {{ atual.primeira_editavel | competencia }} já estão
+            fechados.</mat-error
+          >
+        } @else if (form.controls.a_partir_de.invalid) {
           <mat-error>Informe o mês.</mat-error>
         }
       </mat-form-field>

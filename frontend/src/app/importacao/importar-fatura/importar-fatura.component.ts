@@ -24,6 +24,7 @@ import { ImportacaoService } from '../../core/services/importacao.service';
 import { CompetenciaPipe } from '../../shared/pipes/competencia.pipe';
 import { mensagemDeErro } from '../../shared/utils/erro-da-api';
 import { competenciaValida } from '../../shared/utils/validadores';
+import { CAMPOS_DE_DATA } from '../../shared/datas/campos-de-data';
 
 /**
  * Importar a fatura em PDF: escolhe a fonte e o arquivo, revisa a prévia
@@ -33,6 +34,7 @@ import { competenciaValida } from '../../shared/utils/validadores';
 @Component({
   selector: 'app-importar-fatura',
   imports: [
+    CAMPOS_DE_DATA,
     CompetenciaPipe,
     CurrencyPipe,
     DatePipe,

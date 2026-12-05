@@ -30,8 +30,18 @@
     <div class="form-compra__linha">
       <mat-form-field>
         <mat-label>{{ familia() ? 'Data da 1ª cobrança' : 'Data da compra' }}</mat-label>
-        <input matInput type="date" formControlName="data" />
-        @if (form.controls.data.hasError('required')) {
+        <input
+          matInput
+          [matDatepicker]="dataDaCompra"
+          appDia
+          formControlName="data"
+          placeholder="dd/mm/aaaa"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="dataDaCompra" />
+        <mat-datepicker #dataDaCompra appDia />
+        @if (form.controls.data.hasError('matDatepickerParse')) {
+          <mat-error>Data inválida.</mat-error>
+        } @else if (form.controls.data.hasError('required')) {
           <mat-error>Informe a data.</mat-error>
         }
       </mat-form-field>
@@ -44,13 +54,23 @@
               ? 'Competência da 1ª parcela'
               : 'Competência'
         }}</mat-label>
-        <input matInput type="month" formControlName="competencia" />
+        <input
+          matInput
+          [matDatepicker]="competenciaDaCompra"
+          appMes
+          formControlName="competencia"
+          placeholder="mm/aaaa"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="competenciaDaCompra" />
+        <mat-datepicker #competenciaDaCompra appMes />
         @if (sugerida(); as competencia) {
           @if (competencia !== form.controls.competencia.value) {
             <mat-hint>Sugerida: {{ competencia | competencia }}</mat-hint>
           }
         }
-        @if (form.controls.competencia.hasError('required')) {
+        @if (form.controls.competencia.hasError('matDatepickerParse')) {
+          <mat-error>Mês inválido.</mat-error>
+        } @else if (form.controls.competencia.hasError('required')) {
           <mat-error>Informe a competência.</mat-error>
         }
       </mat-form-field>

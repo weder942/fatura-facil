@@ -43,6 +43,7 @@ import {
   paraCampo,
   paraValorDaApi,
 } from '../../shared/utils/dinheiro';
+import { CAMPOS_DE_DATA } from '../../shared/datas/campos-de-data';
 
 export interface DadosDoFormCompra {
   compraId: number | null;
@@ -81,6 +82,7 @@ const primeiraParcelaValida: ValidatorFn = (grupo) => {
 @Component({
   selector: 'app-form-compra',
   imports: [
+    CAMPOS_DE_DATA,
     ReactiveFormsModule,
     CurrencyPipe,
     CompetenciaPipe,
