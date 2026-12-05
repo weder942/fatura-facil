@@ -38,6 +38,7 @@ import {
   membrosAPartirDe,
   membrosDoForm,
 } from '../membros-da-familia/membros-da-familia';
+import { CAMPOS_DE_DATA } from '../../shared/datas/campos-de-data';
 
 export interface DadosDoFormFamilia {
   familiaId: number;
@@ -55,6 +56,7 @@ function valorEmReais(controle: AbstractControl<string>): ValidationErrors | nul
 @Component({
   selector: 'app-form-familia',
   imports: [
+    CAMPOS_DE_DATA,
     CompetenciaPipe,
     MembrosDaFamiliaComponent,
     ReactiveFormsModule,

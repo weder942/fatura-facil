@@ -17,6 +17,7 @@ import { competenciaEmAberto } from '../../shared/utils/competencia';
 import { paraValorComSinal } from '../../shared/utils/dinheiro';
 import { mensagemDeErro } from '../../shared/utils/erro-da-api';
 import { competenciaValida, valorComSinal } from '../../shared/utils/validadores';
+import { CAMPOS_DE_DATA } from '../../shared/datas/campos-de-data';
 
 export interface DadosDoFormRecorrente {
   recorrente: Recorrente | null;
@@ -31,6 +32,7 @@ export interface DadosDoFormRecorrente {
 @Component({
   selector: 'app-form-recorrente',
   imports: [
+    CAMPOS_DE_DATA,
     CurrencyPipe,
     CompetenciaPipe,
     ReactiveFormsModule,

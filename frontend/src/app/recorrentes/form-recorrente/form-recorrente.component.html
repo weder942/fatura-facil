@@ -39,7 +39,15 @@
         </mat-form-field>
         <mat-form-field>
           <mat-label>A partir de</mat-label>
-          <input matInput type="month" formControlName="a_partir_de" />
+          <input
+            matInput
+            [matDatepicker]="inicioDoValor"
+            appMes
+            formControlName="a_partir_de"
+            placeholder="mm/aaaa"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="inicioDoValor" />
+          <mat-datepicker #inicioDoValor appMes />
         </mat-form-field>
       </div>
     }
@@ -80,7 +88,15 @@
           </mat-form-field>
           <mat-form-field>
             <mat-label>A partir de</mat-label>
-            <input matInput type="month" formControlName="a_partir_de" />
+            <input
+              matInput
+              [matDatepicker]="inicioDoReajuste"
+              appMes
+              formControlName="a_partir_de"
+              placeholder="mm/aaaa"
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="inicioDoReajuste" />
+            <mat-datepicker #inicioDoReajuste appMes />
           </mat-form-field>
           <button
             mat-stroked-button
@@ -96,7 +112,15 @@
         <div class="form-recorrente__linha">
           <mat-form-field>
             <mat-label>Último mês</mat-label>
-            <input matInput type="month" [formControl]="fim" />
+            <input
+              matInput
+              [matDatepicker]="ultimoMes"
+              appMes
+              [formControl]="fim"
+              placeholder="mm/aaaa"
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="ultimoMes" />
+            <mat-datepicker #ultimoMes appMes />
             <mat-hint>Depois dele, o recorrente some dos meses.</mat-hint>
           </mat-form-field>
           <button
