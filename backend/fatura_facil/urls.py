@@ -5,6 +5,7 @@ from fatura_facil.views import (
     AvulsoViewSet,
     CompraViewSet,
     CsrfView,
+    EstornoViewSet,
     FamiliaViewSet,
     FonteViewSet,
     ImportacaoViewSet,
@@ -23,6 +24,7 @@ router.include_root_view = False
 router.register("fontes", FonteViewSet, basename="fonte")
 router.register("compras", CompraViewSet, basename="compra")
 router.register("lancamentos", LancamentoViewSet, basename="lancamento")
+router.register("estornos", EstornoViewSet, basename="estorno")
 router.register("meses", MesViewSet, basename="mes")
 router.register("recorrentes", RecorrenteViewSet, basename="recorrente")
 router.register("avulsos", AvulsoViewSet, basename="avulso")

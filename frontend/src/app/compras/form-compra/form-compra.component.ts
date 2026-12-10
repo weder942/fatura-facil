@@ -24,8 +24,10 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Observable, catchError, filter, map, merge, of, switchMap } from 'rxjs';
 
 import { Compra, CompraEntrada, Parcela } from '../../core/models/compra.model';
+import { EstornoEntrada } from '../../core/models/estorno.model';
 import { Fonte } from '../../core/models/fonte.model';
 import { CompraService } from '../../core/services/compra.service';
+import { EstornoService } from '../../core/services/estorno.service';
 import { FamiliaService } from '../../core/services/familia.service';
 import { FonteService } from '../../core/services/fonte.service';
 import { MembrosDaFamiliaComponent } from '../../familias/membros-da-familia/membros-da-familia.component';
@@ -49,13 +51,24 @@ export interface DadosDoFormCompra {
   compraId: number | null;
   /** Nova compra já com a fonte escolhida (o "+" do bloco da fonte). */
   fonteId?: number | null;
+  /** Editar um estorno (lançamento de crédito sem compra). */
+  estornoId?: number | null;
 }
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Valor positivo; no estorno o sinal de menos também vale (é gravado negativo de todo jeito). */
 function valorEmReais(controle: AbstractControl<string>): ValidationErrors | null {
-  const valor = paraValorDaApi(controle.value ?? '');
+  const digitado = (controle.value ?? '').trim();
+  const estorno = controle.parent?.get('estorno')?.value === true;
+  const valor = paraValorDaApi(estorno ? digitado.replace(/^-\s*/, '') : digitado);
   return valor === null || emCentavos(valor) === 0 ? { valor: true } : null;
+}
+
+function hoje(): string {
+  const agora = new Date();
+  const doisDigitos = (numero: number) => String(numero).padStart(2, '0');
+  return `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}-${doisDigitos(agora.getDate())}`;
 }
 
 /** A 1ª parcela precisa deixar pelo menos 1 centavo para cada uma das demais. */
@@ -77,7 +90,8 @@ const primeiraParcelaValida: ValidatorFn = (grupo) => {
 /**
  * Cria ou edita uma compra (e ajusta parcelas). Na criação, "Família" troca a
  * compra por uma mensalidade em rodízio entre os membros. Fecha com `true` se
- * algo mudou.
+ * algo mudou. "Estorno" lança um crédito na fatura (sem data nem parcelas),
+ * gravado negativo; é o mesmo formulário que abre o estorno para editar.
  */
 @Component({
   selector: 'app-form-compra',
@@ -101,14 +115,17 @@ const primeiraParcelaValida: ValidatorFn = (grupo) => {
 export class FormCompraComponent {
   private readonly compras = inject(CompraService);
   private readonly familias = inject(FamiliaService);
+  private readonly estornos = inject(EstornoService);
   private readonly fonteService = inject(FonteService);
   private readonly dialog = inject(MatDialog);
   private readonly dialogRef = inject<MatDialogRef<FormCompraComponent, boolean>>(MatDialogRef);
   private readonly dados = inject<DadosDoFormCompra>(MAT_DIALOG_DATA);
   protected readonly compraId = this.dados.compraId;
+  protected readonly estornoId = this.dados.estornoId ?? null;
 
   protected readonly fontes = signal<Fonte[]>([]);
   protected readonly compra = signal<Compra | null>(null);
+  private readonly fonteDoEstorno = signal<number | null>(null);
   protected readonly sugerida = signal<string | null>(null);
   protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
@@ -116,16 +133,19 @@ export class FormCompraComponent {
   protected readonly alterado = signal(false);
 
   protected readonly fontesDisponiveis = computed(() =>
-    this.fontes().filter((fonte) => fonte.ativa || fonte.id === this.compra()?.fonte),
+    this.fontes().filter(
+      (fonte) => fonte.ativa || fonte.id === (this.compra()?.fonte ?? this.fonteDoEstorno()),
+    ),
   );
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
       fonte: [null as number | null, Validators.required],
-      data: ['', Validators.required],
+      data: ['', this.estornoId === null ? Validators.required : []],
       descricao: ['', [Validators.required, Validators.maxLength(200)]],
       parcelada: [false],
       familia: [false],
+      estorno: [this.estornoId !== null],
       valor_total: ['', [Validators.required, valorEmReais]],
       n_parcelas: [1, [Validators.required, Validators.min(1), Validators.max(120)]],
       valor_primeira: [''],
@@ -139,6 +159,9 @@ export class FormCompraComponent {
   });
   protected readonly familia = toSignal(this.form.controls.familia.valueChanges, {
     initialValue: false,
+  });
+  protected readonly estorno = toSignal(this.form.controls.estorno.valueChanges, {
+    initialValue: this.estornoId !== null,
   });
   /** Começa com um membro, você, que administra a família. */
   protected readonly membros = criarFormDeMembros([{ nome: '', administrador: true }]);
@@ -173,26 +196,35 @@ export class FormCompraComponent {
     if (this.compraId !== null) {
       this.carregarCompra(this.compraId);
     }
+    if (this.estornoId !== null) {
+      this.carregarEstorno(this.estornoId);
+    }
 
     const {
       fonte,
       data,
       parcelada,
       familia,
+      estorno,
       valor_total,
       n_parcelas,
       valor_primeira,
       competencia,
     } = this.form.controls;
 
-    // Competência sugerida pela fonte e pela data. Preenche o campo enquanto o
-    // usuário não escolher outra à mão.
-    merge(fonte.valueChanges, data.valueChanges)
+    // Competência sugerida pela fonte e pela data (o estorno não tem data: vale
+    // a de hoje). Preenche o campo enquanto o usuário não escolher outra à mão.
+    merge(fonte.valueChanges, data.valueChanges, estorno.valueChanges)
       .pipe(
-        filter(() => fonte.value !== null && DATA.test(data.value)),
+        filter(
+          () =>
+            fonte.value !== null &&
+            this.estornoId === null &&
+            (DATA.test(data.value) || estorno.value),
+        ),
         switchMap(() =>
           this.fonteService
-            .competenciaSugerida(fonte.value!, data.value)
+            .competenciaSugerida(fonte.value!, DATA.test(data.value) ? data.value : hoje())
             .pipe(catchError(() => of(null))),
         ),
         takeUntilDestroyed(),
@@ -212,7 +244,19 @@ export class FormCompraComponent {
     familia.valueChanges.pipe(takeUntilDestroyed()).subscribe((sim) => {
       if (sim) {
         parcelada.setValue(false);
+        estorno.setValue(false);
       }
+    });
+
+    // Estorno: um crédito só, sem parcelas e sem data da compra.
+    estorno.valueChanges.pipe(takeUntilDestroyed()).subscribe((sim) => {
+      if (sim) {
+        parcelada.setValue(false);
+        familia.setValue(false);
+      }
+      data.setValidators(sim ? [] : Validators.required);
+      data.updateValueAndValidity();
+      valor_total.updateValueAndValidity();
     });
 
     parcelada.valueChanges.pipe(takeUntilDestroyed()).subscribe((sim) => {
@@ -238,8 +282,12 @@ export class FormCompraComponent {
   }
 
   protected salvar(): void {
-    const familia = this.form.controls.familia.value;
-    if (this.form.invalid || (familia && this.membros.nomes.invalid) || this.salvando()) {
+    const { familia, estorno } = this.form.controls;
+    if (estorno.value) {
+      this.salvarEstorno();
+      return;
+    }
+    if (this.form.invalid || (familia.value && this.membros.nomes.invalid) || this.salvando()) {
       this.form.markAllAsTouched();
       this.membros.nomes.markAllAsTouched();
       return;
@@ -248,7 +296,7 @@ export class FormCompraComponent {
     this.erro.set(null);
 
     const valores = this.form.getRawValue();
-    if (familia) {
+    if (familia.value) {
       this.concluir(
         this.familias.criar({
           fonte: valores.fonte!,
@@ -279,6 +327,27 @@ export class FormCompraComponent {
     );
   }
 
+  private salvarEstorno(): void {
+    if (this.form.invalid || this.salvando()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.salvando.set(true);
+    this.erro.set(null);
+    const { fonte, competencia, descricao, valor_total } = this.form.getRawValue();
+    const entrada: EstornoEntrada = {
+      fonte: fonte!,
+      competencia,
+      descricao: descricao.trim(),
+      valor: `-${paraValorDaApi(valor_total.trim().replace(/^-\s*/, ''))}`,
+    };
+    this.concluir(
+      this.estornoId === null
+        ? this.estornos.criar(entrada)
+        : this.estornos.atualizar(this.estornoId, entrada),
+    );
+  }
+
   private concluir(requisicao: Observable<unknown>): void {
     requisicao.subscribe({
       next: () => this.dialogRef.close(true),
@@ -290,22 +359,33 @@ export class FormCompraComponent {
   }
 
   protected excluir(): void {
+    if (this.estornoId !== null) {
+      this.confirmarExclusao(
+        `Excluir o estorno "${this.form.controls.descricao.value}"?`,
+        'O crédito sai da fatura.',
+        this.estornos.excluir(this.estornoId),
+      );
+      return;
+    }
     const compra = this.compra();
     if (!compra) {
       return;
     }
+    this.confirmarExclusao(
+      `Excluir "${compra.descricao}"?`,
+      `As ${compra.n_parcelas} parcela(s) desta compra também serão excluídas.`,
+      this.compras.excluir(compra.id),
+    );
+  }
+
+  /** `exclusao` só é enviada se o usuário confirmar. */
+  private confirmarExclusao(titulo: string, mensagem: string, exclusao: Observable<void>): void {
     this.dialog
-      .open(ConfirmacaoDialogComponent, {
-        data: {
-          titulo: `Excluir "${compra.descricao}"?`,
-          mensagem: `As ${compra.n_parcelas} parcela(s) desta compra também serão excluídas.`,
-          confirmar: 'Excluir',
-        },
-      })
+      .open(ConfirmacaoDialogComponent, { data: { titulo, mensagem, confirmar: 'Excluir' } })
       .afterClosed()
       .pipe(
         filter(Boolean),
-        switchMap(() => this.compras.excluir(compra.id)),
+        switchMap(() => exclusao),
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
@@ -329,6 +409,26 @@ export class FormCompraComponent {
 
   protected paraCampo(valor: string): string {
     return paraCampo(valor);
+  }
+
+  private carregarEstorno(id: number): void {
+    this.estornos.obter(id).subscribe({
+      next: (estorno) => {
+        this.fonteDoEstorno.set(estorno.fonte);
+        this.form.patchValue(
+          {
+            fonte: estorno.fonte,
+            descricao: estorno.descricao,
+            valor_total: paraCampo(estorno.valor.replace(/^-/, '')),
+            competencia: estorno.competencia,
+          },
+          { emitEvent: false },
+        );
+        this.form.updateValueAndValidity();
+        this.form.markAsPristine();
+      },
+      error: (erro) => this.erro.set(mensagemDeErro(erro)),
+    });
   }
 
   private carregarCompra(id: number): void {
