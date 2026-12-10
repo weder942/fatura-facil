@@ -142,6 +142,12 @@ export class VisaoMensalComponent {
       this.abrirCompra(lancamento.compra);
     } else if (lancamento.familia !== null) {
       this.abrirFamilia(lancamento.familia);
+    } else if (lancamento.tipo === 'estorno') {
+      this.aoFechar(
+        this.dialog.open<FormCompraComponent, DadosDoFormCompra, boolean>(FormCompraComponent, {
+          data: { compraId: null, estornoId: lancamento.id },
+        }),
+      );
     }
   }
 

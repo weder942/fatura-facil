@@ -1,5 +1,15 @@
 <h2 mat-dialog-title>
-  {{ compraId !== null ? 'Editar compra' : familia() ? 'Nova família' : 'Nova compra' }}
+  {{
+    estornoId !== null
+      ? 'Editar estorno'
+      : compraId !== null
+        ? 'Editar compra'
+        : familia()
+          ? 'Nova família'
+          : estorno()
+            ? 'Novo estorno'
+            : 'Nova compra'
+  }}
 </h2>
 
 <form [formGroup]="form" (ngSubmit)="salvar()">
@@ -28,23 +38,25 @@
     </mat-form-field>
 
     <div class="form-compra__linha">
-      <mat-form-field>
-        <mat-label>{{ familia() ? 'Data da 1ª cobrança' : 'Data da compra' }}</mat-label>
-        <input
-          matInput
-          [matDatepicker]="dataDaCompra"
-          appDia
-          formControlName="data"
-          placeholder="dd/mm/aaaa"
-        />
-        <mat-datepicker-toggle matIconSuffix [for]="dataDaCompra" />
-        <mat-datepicker #dataDaCompra appDia />
-        @if (form.controls.data.hasError('matDatepickerParse')) {
-          <mat-error>Data inválida.</mat-error>
-        } @else if (form.controls.data.hasError('required')) {
-          <mat-error>Informe a data.</mat-error>
-        }
-      </mat-form-field>
+      @if (!estorno()) {
+        <mat-form-field>
+          <mat-label>{{ familia() ? 'Data da 1ª cobrança' : 'Data da compra' }}</mat-label>
+          <input
+            matInput
+            [matDatepicker]="dataDaCompra"
+            appDia
+            formControlName="data"
+            placeholder="dd/mm/aaaa"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="dataDaCompra" />
+          <mat-datepicker #dataDaCompra appDia />
+          @if (form.controls.data.hasError('matDatepickerParse')) {
+            <mat-error>Data inválida.</mat-error>
+          } @else if (form.controls.data.hasError('required')) {
+            <mat-error>Informe a data.</mat-error>
+          }
+        </mat-form-field>
+      }
 
       <mat-form-field>
         <mat-label>{{
@@ -77,12 +89,15 @@
     </div>
 
     <div class="form-compra__opcoes">
-      @if (compraId === null) {
+      @if (compraId === null && estornoId === null) {
         <mat-slide-toggle formControlName="familia" class="form-compra__familia"
           >Família</mat-slide-toggle
         >
+        <mat-slide-toggle formControlName="estorno" class="form-compra__estorno"
+          >Estorno</mat-slide-toggle
+        >
       }
-      @if (!familia()) {
+      @if (!familia() && !estorno()) {
         <mat-slide-toggle formControlName="parcelada" class="form-compra__parcelada"
           >Compra parcelada</mat-slide-toggle
         >
@@ -92,9 +107,18 @@
     <div class="form-compra__linha">
       <mat-form-field>
         <mat-label>{{
-          familia() ? 'Mensalidade (R$)' : parcelada() ? 'Valor total (R$)' : 'Valor (R$)'
+          familia()
+            ? 'Mensalidade (R$)'
+            : estorno()
+              ? 'Valor estornado (R$)'
+              : parcelada()
+                ? 'Valor total (R$)'
+                : 'Valor (R$)'
         }}</mat-label>
         <input matInput formControlName="valor_total" inputmode="decimal" placeholder="0,00" />
+        @if (estorno()) {
+          <mat-hint>Entra negativo na fatura.</mat-hint>
+        }
         @if (form.controls.valor_total.invalid) {
           <mat-error>Valor inválido (ex.: 1.234,56).</mat-error>
         }
@@ -170,7 +194,7 @@
   </mat-dialog-content>
 
   <mat-dialog-actions class="form-compra__acoes">
-    @if (compra()) {
+    @if (compra() || estornoId !== null) {
       <button mat-button type="button" class="form-compra__excluir" (click)="excluir()">
         <mat-icon>delete</mat-icon>
         Excluir

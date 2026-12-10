@@ -9,6 +9,7 @@ import { of, throwError } from 'rxjs';
 import { Compra } from '../../core/models/compra.model';
 import { Fonte } from '../../core/models/fonte.model';
 import { CompraService } from '../../core/services/compra.service';
+import { EstornoService } from '../../core/services/estorno.service';
 import { FamiliaService } from '../../core/services/familia.service';
 import { FormDeMembros } from '../../familias/membros-da-familia/membros-da-familia';
 import { FonteService } from '../../core/services/fonte.service';
@@ -62,18 +63,24 @@ describe('FormCompraComponent', () => {
   };
   const fontes = { listar: vi.fn(), competenciaSugerida: vi.fn() };
   const familias = { criar: vi.fn() };
+  const estornos = { obter: vi.fn(), criar: vi.fn(), atualizar: vi.fn(), excluir: vi.fn() };
   const dialogRef = { close: vi.fn() };
   const dialog = { open: vi.fn() };
 
-  function criar(compraId: number | null = null, fonteId: number | null = null) {
+  function criar(
+    compraId: number | null = null,
+    fonteId: number | null = null,
+    estornoId: number | null = null,
+  ) {
     TestBed.configureTestingModule({
       imports: [FormCompraComponent],
       providers: [
         { provide: CompraService, useValue: compras },
         { provide: FonteService, useValue: fontes },
         { provide: FamiliaService, useValue: familias },
+        { provide: EstornoService, useValue: estornos },
         { provide: MatDialogRef, useValue: dialogRef },
-        { provide: MAT_DIALOG_DATA, useValue: { compraId, fonteId } },
+        { provide: MAT_DIALOG_DATA, useValue: { compraId, fonteId, estornoId } },
         { provide: LOCALE_ID, useValue: 'pt-BR' },
         { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' },
       ],
@@ -414,6 +421,113 @@ describe('FormCompraComponent', () => {
       fixture.nativeElement.querySelector('.form-compra__excluir').click();
 
       expect(compras.excluir).toHaveBeenCalledWith(7);
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('estorno', () => {
+    const APPLE = {
+      id: 30,
+      fonte: 2,
+      competencia: '2026-12',
+      descricao: 'APPLE.COM/BILL',
+      valor: '-20.24',
+      status: 'confirmado' as const,
+      origem: 'importacao' as const,
+    };
+
+    beforeEach(() => {
+      estornos.criar.mockReturnValue(of(APPLE));
+      estornos.atualizar.mockReturnValue(of(APPLE));
+      estornos.obter.mockReturnValue(of(APPLE));
+    });
+
+    it('novo: sem data nem parcelas, aceita o valor com sinal e grava negativo', () => {
+      criar();
+      form().controls.parcelada.setValue(true);
+      form().controls.estorno.setValue(true);
+      form().patchValue({ fonte: 1, descricao: ' Estorno loja ', valor_total: '-1.234,5' });
+
+      expect(form().controls.parcelada.value).toBe(false);
+      expect(fontes.competenciaSugerida).toHaveBeenLastCalledWith(1, expect.any(String));
+      const tela = texto();
+      expect(tela).toContain('Novo estorno');
+      expect(tela).toContain('Valor estornado (R$)');
+      expect(tela).not.toContain('Data da compra');
+      expect(tela).not.toContain('Compra parcelada');
+
+      enviar();
+
+      expect(estornos.criar).toHaveBeenCalledWith({
+        fonte: 1,
+        competencia: '2027-01',
+        descricao: 'Estorno loja',
+        valor: '-1234.50',
+      });
+      expect(compras.criar).not.toHaveBeenCalled();
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+    });
+
+    it('compra continua recusando valor negativo', () => {
+      criar();
+      form().patchValue({ valor_total: '-10,00' });
+
+      expect(form().controls.valor_total.hasError('valor')).toBe(true);
+      form().controls.estorno.setValue(true);
+      expect(form().controls.valor_total.valid).toBe(true);
+    });
+
+    it('família e estorno se excluem', () => {
+      criar();
+      form().controls.estorno.setValue(true);
+      form().controls.familia.setValue(true);
+
+      expect(form().controls.estorno.value).toBe(false);
+    });
+
+    it('abre o importado com o valor sem sinal e a fonte mesmo inativa', () => {
+      criar(null, null, 30);
+
+      expect(estornos.obter).toHaveBeenCalledWith(30);
+      expect(form().getRawValue()).toEqual(
+        expect.objectContaining({
+          fonte: 2,
+          descricao: 'APPLE.COM/BILL',
+          valor_total: '20,24',
+          competencia: '2026-12',
+          estorno: true,
+        }),
+      );
+      expect(
+        componente()
+          .fontesDisponiveis()
+          .map((fonte) => fonte.id),
+      ).toEqual([1, 2]);
+      expect(fontes.competenciaSugerida).not.toHaveBeenCalled();
+      const tela = texto();
+      expect(tela).toContain('Editar estorno');
+      expect(tela).not.toContain('Família');
+
+      form().patchValue({ valor_total: '25,00' });
+      enviar();
+
+      expect(estornos.atualizar).toHaveBeenCalledWith(30, {
+        fonte: 2,
+        competencia: '2026-12',
+        descricao: 'APPLE.COM/BILL',
+        valor: '-25.00',
+      });
+    });
+
+    it('excluir pede confirmação', () => {
+      criar(null, null, 30);
+      dialog.open.mockReturnValue({ afterClosed: () => of(true) });
+      estornos.excluir.mockReturnValue(of(undefined));
+
+      texto();
+      fixture.nativeElement.querySelector('.form-compra__excluir').click();
+
+      expect(estornos.excluir).toHaveBeenCalledWith(30);
       expect(dialogRef.close).toHaveBeenCalledWith(true);
     });
   });

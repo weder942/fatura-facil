@@ -134,7 +134,7 @@ describe('VisaoMensalComponent', () => {
     expect(meses.horizonte).toHaveBeenCalledTimes(2);
   });
 
-  it('mensalidade de família abre a família', () => {
+  it('mensalidade de família abre a família e o estorno abre o estorno', () => {
     const [nubank] = NOVEMBRO.fontes;
     const mensalidade = {
       ...nubank.lancamentos[0],
@@ -144,7 +144,13 @@ describe('VisaoMensalComponent', () => {
       parcela: '',
       descricao: 'Apple icloud Edson (Weder - Edson)',
     };
-    const semCompra = { ...mensalidade, id: 12, familia: null, descricao: 'Estorno' };
+    const semCompra = {
+      ...mensalidade,
+      id: 12,
+      familia: null,
+      descricao: 'Estorno',
+      tipo: 'estorno' as const,
+    };
     meses.visao.mockReturnValue(
       of({ ...NOVEMBRO, fontes: [{ ...nubank, lancamentos: [mensalidade, semCompra] }] }),
     );
@@ -154,8 +160,10 @@ describe('VisaoMensalComponent', () => {
     const [familia, estorno] = fixture.nativeElement.querySelectorAll('.mes__lancamento');
 
     expect(familia.textContent).toContain('família');
-    estorno.click(); // sem compra nem família: nada a abrir
-    expect(dialog.open).not.toHaveBeenCalled();
+    estorno.click();
+    expect(dialog.open).toHaveBeenCalledWith(FormCompraComponent, {
+      data: { compraId: null, estornoId: 12 },
+    });
     familia.click();
     expect(dialog.open).toHaveBeenCalledWith(FormFamiliaComponent, { data: { familiaId: 9 } });
   });
