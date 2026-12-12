@@ -4,7 +4,7 @@ Uma única aplicação web em `https://weder.pythonanywhere.com`: o Django atend
 
 ## Como o deploy funciona
 
-O build do Angular **não** roda no PythonAnywhere: só o `node_modules` passa de 290 MB, e o disco do plano gratuito é de 512 MB. O build é feito na sua máquina e publicado no branch órfão `frontend-build`, que contém só os arquivos finais (cerca de 0,5 MB). O servidor tem dois clones:
+O build do Angular **não** roda no PythonAnywhere: só o `node_modules` passa de 290 MB, e o disco do plano gratuito é de 512 MB. O build é feito pelo GitHub Actions (workflow `publicar-frontend.yml`, a cada push no `main` que mexa em `frontend/`) e publicado no branch órfão `frontend-build`, que contém só os arquivos finais (cerca de 0,5 MB). O servidor tem dois clones:
 
 | Pasta no servidor | Conteúdo |
 |---|---|
@@ -86,10 +86,12 @@ Primeira instalação feita e validada assim em 2026-11-19.
 
 ## Atualizações
 
-1. Na sua máquina, com tudo commitado e enviado (`git push`):
+1. Mergeie no `main`. Se o front mudou, espere o workflow **Publicar frontend** terminar (aba *Actions* do GitHub, uns 2 minutos): ele roda os testes do front, faz o build e publica no `frontend-build`. Se o `atualizar-fatura` rodar antes disso, vem o front antigo; é só rodar de novo.
+
+   Alternativa manual (sem o Actions), na sua máquina com tudo commitado e enviado:
    ```bash
    cd frontend && nvm use && cd ..
-   scripts/publicar-frontend.sh      # só se o front mudou
+   scripts/publicar-frontend.sh
    ```
 2. No console Bash do PythonAnywhere:
    ```bash

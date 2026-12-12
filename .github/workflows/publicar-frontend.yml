@@ -1,0 +1,67 @@
+# Faz o build de produção do Angular e publica o resultado no branch órfão
+# `frontend-build`, que o PythonAnywhere baixa com o `atualizar-fatura`.
+# Faz o mesmo que scripts/publicar-frontend.sh, que continua valendo como
+# alternativa manual. O build não roda no PythonAnywhere: o node_modules não
+# cabe nos 512 MB do plano gratuito.
+name: Publicar frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/publicar-frontend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Um build por vez, na ordem dos pushes: dois jobs empurrando para o
+# frontend-build ao mesmo tempo fariam o segundo push ser recusado.
+concurrency:
+  group: publicar-frontend
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: frontend
+        run: npm ci
+
+      - name: Testes
+        working-directory: frontend
+        run: npx ng test --watch=false
+
+      - name: Build
+        working-directory: frontend
+        run: npx ng build
+
+      - uses: actions/checkout@v5
+        with:
+          ref: frontend-build
+          path: publicar
+
+      - name: Publicar no frontend-build
+        run: |
+          rsync -a --delete --exclude .git frontend/dist/frontend/browser/ publicar/
+          cd publicar
+          git add -A
+          if git diff --cached --quiet; then
+            echo "O build não mudou; nada a publicar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Build do frontend a partir de ${GITHUB_SHA::7}"
+          git push -q origin frontend-build
+          echo "Build de ${GITHUB_SHA::7} publicado. Rode atualizar-fatura no PythonAnywhere."
