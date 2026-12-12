@@ -21,6 +21,13 @@ import { AuthService } from '../../core/services/auth.service';
   styleUrl: './layout.component.scss',
 })
 export class LayoutComponent {
+  /** Mesmos itens na barra de cima (desktop) e nas abas de baixo (celular). */
+  protected readonly menu = [
+    { rota: '/meses', rotulo: 'Mês', icone: 'calendar_month' },
+    { rota: '/recorrentes', rotulo: 'Recorrentes', icone: 'event_repeat' },
+    { rota: '/fontes', rotulo: 'Fontes', icone: 'credit_card' },
+  ];
+
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
