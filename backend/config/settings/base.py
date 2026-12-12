@@ -83,6 +83,8 @@ STATIC_ROOT = env("DJANGO_STATIC_ROOT", default=str(BACKEND_DIR / "staticfiles")
 # SpaView devolve o index.html para as rotas do Angular.
 FRONTEND_DIST_DIR = Path(env("FRONTEND_DIST_DIR", default=str(REPO_DIR / "frontend" / "dist" / "frontend" / "browser")))
 WHITENOISE_ROOT = str(FRONTEND_DIST_DIR) if FRONTEND_DIST_DIR.is_dir() else None
+# O WhiteNoise não conhece .webmanifest e entregaria application/octet-stream.
+WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
 
 # O Angular lê o cookie csrftoken e devolve no cabeçalho X-CSRFToken.
 CSRF_COOKIE_HTTPONLY = False
