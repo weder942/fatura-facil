@@ -45,3 +45,15 @@
 .recorrentes__vazio {
   color: var(--mat-sys-on-surface-variant);
 }
+
+// Celular: sem a coluna "Desde", e o botão de novo item desce se não couber.
+@media (max-width: 599.98px) {
+  .recorrentes__cabecalho {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .recorrentes__tabela .mat-column-desde {
+    display: none;
+  }
+}

@@ -21,3 +21,14 @@
 .fontes__inativa {
   opacity: 0.6;
 }
+
+// Celular: só nome, dias e ações cabem na largura; o tipo se deduz dos dias
+// (cartão tem fechamento) e a fonte inativa já aparece esmaecida.
+@media (max-width: 599.98px) {
+  .fontes__tabela {
+    .mat-column-tipo,
+    .mat-column-situacao {
+      display: none;
+    }
+  }
+}

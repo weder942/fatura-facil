@@ -26,6 +26,17 @@ describe('LayoutComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('weder');
   });
 
+  it('repete o menu nas abas de baixo, usadas no celular', () => {
+    const rotulos = (seletor: string) =>
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll(seletor)).map((el) =>
+        el.textContent!.trim(),
+      );
+
+    expect(rotulos('.layout__menu a')).toEqual(['Mês', 'Recorrentes', 'Fontes']);
+    expect(rotulos('.layout__aba span')).toEqual(['Mês', 'Recorrentes', 'Fontes']);
+    expect(fixture.nativeElement.querySelector('.layout__aba').getAttribute('href')).toBe('/meses');
+  });
+
   it('sair encerra a sessão e vai para o login', () => {
     auth.sair.mockReturnValue(of(undefined));
 
