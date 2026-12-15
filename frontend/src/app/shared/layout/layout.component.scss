@@ -4,6 +4,14 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
+
+  // Instalado no iPhone (viewport-fit=cover + black-translucent), o iOS
+  // desconta a barra de status do 100dvh, mas a página começa atrás dela:
+  // sobrava uma faixa preta da altura da barra embaixo das abas. Instalado
+  // não há barra de endereço que mude de tamanho, então 100vh vale a tela toda.
+  @media (display-mode: standalone) {
+    height: 100vh;
+  }
 }
 
 // Instalado no iPhone, o app desenha por baixo da barra de status e da área
